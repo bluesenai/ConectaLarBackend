@@ -8,8 +8,12 @@ public class MensagemResponse {
     private Long id;
     private String texto;
     private LocalDateTime dataHora;
+
     private Long usuarioId;
+    private Long prestadorId;
+
     private String nomeUsuario;
+    private String tipoRemetente;
 
     public MensagemResponse() {
     }
@@ -19,13 +23,17 @@ public class MensagemResponse {
             String texto,
             LocalDateTime dataHora,
             Long usuarioId,
-            String nomeUsuario) {
+            Long prestadorId,
+            String nomeUsuario,
+            String tipoRemetente) {
 
         this.id = id;
         this.texto = texto;
         this.dataHora = dataHora;
         this.usuarioId = usuarioId;
+        this.prestadorId = prestadorId;
         this.nomeUsuario = nomeUsuario;
+        this.tipoRemetente = tipoRemetente;
     }
 
     public Long getId() {
@@ -60,11 +68,27 @@ public class MensagemResponse {
         this.usuarioId = usuarioId;
     }
 
+    public Long getPrestadorId() {
+        return prestadorId;
+    }
+
+    public void setPrestadorId(Long prestadorId) {
+        this.prestadorId = prestadorId;
+    }
+
     public String getNomeUsuario() {
         return nomeUsuario;
     }
 
     public void setNomeUsuario(String nomeUsuario) {
         this.nomeUsuario = nomeUsuario;
+    }
+
+    public String getTipoRemetente() {
+        return tipoRemetente;
+    }
+
+    public void setTipoRemetente(String tipoRemetente) {
+        this.tipoRemetente = tipoRemetente;
     }
 }

@@ -56,6 +56,9 @@ public class JwtService {
                 .parseSignedClaims(token)
                 .getPayload();
     }
+    public String obterTipo(String token) {
+    return obterClaims(token).get("tipo", String.class);
+}
 
     public boolean validarToken(String token) {
         try {

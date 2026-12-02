@@ -1,3 +1,4 @@
+
 package br.kaizen.ConectaLar.model;
 
 import jakarta.persistence.*;
@@ -18,12 +19,19 @@ public class Mensagem {
     private LocalDateTime dataHora;
 
     @ManyToOne
-    @JoinColumn(name = "usuario_id", nullable = false)
+    @JoinColumn(name = "usuario_id", nullable = true)
     private Usuario usuario;
 
     @ManyToOne
+    @JoinColumn(name = "prestador_id", nullable = true)
+    private PrestadorServico prestador;
+
+    @ManyToOne(optional = false)
     @JoinColumn(name = "comunidade_id", nullable = false)
     private Comunidade comunidade;
+
+    @Column(name = "tipo_remetente")
+    private String tipoRemetente;
 
     public Mensagem() {
     }
@@ -60,11 +68,27 @@ public class Mensagem {
         this.usuario = usuario;
     }
 
+    public PrestadorServico getPrestador() {
+        return prestador;
+    }
+
+    public void setPrestador(PrestadorServico prestador) {
+        this.prestador = prestador;
+    }
+
     public Comunidade getComunidade() {
         return comunidade;
     }
 
     public void setComunidade(Comunidade comunidade) {
         this.comunidade = comunidade;
+    }
+
+    public String getTipoRemetente() {
+        return tipoRemetente;
+    }
+
+    public void setTipoRemetente(String tipoRemetente) {
+        this.tipoRemetente = tipoRemetente;
     }
 }

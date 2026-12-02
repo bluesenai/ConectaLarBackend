@@ -29,10 +29,6 @@ public class PrestadorServico {
     @Column(nullable = false)
     private String senha;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "comunidade_id", nullable = false)
-    private Comunidade comunidade;
-
     public PrestadorServico() {
     }
 
@@ -90,13 +86,5 @@ public class PrestadorServico {
 
     public void setSenha(String senha) {
         this.senha = senha;
-    }
-
-    public Comunidade getComunidade() {
-        return comunidade;
-    }
-
-    public void setComunidade(Comunidade comunidade) {
-        this.comunidade = comunidade;
     }
 }

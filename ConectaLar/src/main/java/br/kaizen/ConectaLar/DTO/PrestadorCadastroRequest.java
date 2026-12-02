@@ -11,6 +11,8 @@ public class PrestadorCadastroRequest {
     private String email;
     private String senha;
     private Long comunidadeId;
+    private String tipoChavePix;
+    private String chavePix;
 
     public String getNome() {
         return nome;
@@ -67,4 +69,19 @@ public class PrestadorCadastroRequest {
     public void setComunidadeId(Long comunidadeId) {
         this.comunidadeId = comunidadeId;
     }
+    public String getTipoChavePix() {
+    return tipoChavePix;
+}
+
+public void setTipoChavePix(String tipoChavePix) {
+    this.tipoChavePix = tipoChavePix;
+}
+
+public String getChavePix() {
+    return chavePix;
+}
+
+public void setChavePix(String chavePix) {
+    this.chavePix = chavePix;
+}
 }

@@ -8,7 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import br.kaizen.ConectaLar.model.Comunidade;
 import br.kaizen.ConectaLar.DTO.LoginResponse;
-
+import br.kaizen.ConectaLar.security.JwtService;
 import java.util.Optional;
 
 @RestController
@@ -16,10 +16,15 @@ import java.util.Optional;
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final JwtService jwtService;
 
-    public UsuarioController(UsuarioService usuarioService) {
-        this.usuarioService = usuarioService;
-    }
+    public UsuarioController(
+        UsuarioService usuarioService,
+        JwtService jwtService) {
+
+    this.usuarioService = usuarioService;
+    this.jwtService = jwtService;
+}
 
     
 
@@ -42,13 +47,19 @@ public ResponseEntity<?> login(@RequestBody LoginRequest request) {
     Long comunidadeId = usuario.getComunidade() != null
             ? usuario.getComunidade().getId()
             : null;
+    
+    String token = jwtService.gerarTokenMorador(
+        usuario.getId(),
+        usuario.getEmail()
+);
 
     LoginResponse resposta = new LoginResponse(
-            usuario.getId(),
-            usuario.getNome(),
-            usuario.getEmail(),
-            comunidadeId
-    );
+        usuario.getId(),
+        usuario.getNome(),
+        usuario.getEmail(),
+        comunidadeId,
+        token
+);
 
     return ResponseEntity.ok(resposta);
 }

@@ -7,7 +7,9 @@ import br.kaizen.ConectaLar.model.Usuario;
 import br.kaizen.ConectaLar.repository.CameraRepository;
 import br.kaizen.ConectaLar.repository.ComunidadeRepository;
 import br.kaizen.ConectaLar.repository.UsuarioRepository;
-
+import br.kaizen.ConectaLar.model.PrestadorServico;
+import br.kaizen.ConectaLar.repository.PrestadorServicoRepository;
+import br.kaizen.ConectaLar.repository.PrestadorComunidadeRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,16 +22,22 @@ public class CameraService {
     private final CameraRepository cameraRepository;
     private final ComunidadeRepository comunidadeRepository;
     private final UsuarioRepository usuarioRepository;
+    private final PrestadorServicoRepository prestadorRepository;
+    private final PrestadorComunidadeRepository prestadorComunidadeRepository;
 
     public CameraService(
-            CameraRepository cameraRepository,
-            ComunidadeRepository comunidadeRepository,
-            UsuarioRepository usuarioRepository) {
+        CameraRepository cameraRepository,
+        ComunidadeRepository comunidadeRepository,
+        UsuarioRepository usuarioRepository,
+        PrestadorServicoRepository prestadorRepository,
+        PrestadorComunidadeRepository prestadorComunidadeRepository) {
 
-        this.cameraRepository = cameraRepository;
-        this.comunidadeRepository = comunidadeRepository;
-        this.usuarioRepository = usuarioRepository;
-    }
+    this.cameraRepository = cameraRepository;
+    this.comunidadeRepository = comunidadeRepository;
+    this.usuarioRepository = usuarioRepository;
+    this.prestadorRepository = prestadorRepository;
+    this.prestadorComunidadeRepository = prestadorComunidadeRepository;
+}
 
     @Transactional
     public Camera cadastrar(
@@ -104,5 +112,55 @@ public Camera alterarEstado(Long cameraId, boolean ativa) {
     camera.setAtiva(ativa);
 
     return cameraRepository.save(camera);
+}
+public List<Camera> listarCamerasDoPrestador(
+        String emailPrestador,
+        Long comunidadeId) {
+
+    PrestadorServico prestador = prestadorRepository
+            .findByEmail(emailPrestador)
+            .orElseThrow(() ->
+                    new IllegalArgumentException(
+                            "Prestador não encontrado."));
+
+    boolean possuiVinculo =
+            prestadorComunidadeRepository
+                    .existsByPrestadorIdAndComunidadeId(
+                            prestador.getId(),
+                            comunidadeId
+                    );
+
+    if (!possuiVinculo) {
+        throw new IllegalArgumentException(
+                "Você não está vinculado a esta comunidade.");
+    }
+
+    return cameraRepository.findByComunidadeId(comunidadeId);
+}
+
+public List<Camera> listarCamerasAtivasDoPrestador(
+        String emailPrestador,
+        Long comunidadeId) {
+
+    PrestadorServico prestador = prestadorRepository
+            .findByEmail(emailPrestador)
+            .orElseThrow(() ->
+                    new IllegalArgumentException(
+                            "Prestador não encontrado."));
+
+    boolean possuiVinculo =
+            prestadorComunidadeRepository
+                    .existsByPrestadorIdAndComunidadeId(
+                            prestador.getId(),
+                            comunidadeId
+                    );
+
+    if (!possuiVinculo) {
+        throw new IllegalArgumentException(
+                "Você não está vinculado a esta comunidade.");
+    }
+
+    return cameraRepository
+            .findByComunidadeIdAndAtivaTrue(comunidadeId);
 }
 }

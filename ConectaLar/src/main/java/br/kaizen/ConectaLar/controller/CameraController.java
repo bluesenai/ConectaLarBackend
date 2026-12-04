@@ -4,7 +4,7 @@ package br.kaizen.ConectaLar.controller;
 import br.kaizen.ConectaLar.DTO.CadastrarCameraRequest;
 import br.kaizen.ConectaLar.model.Camera;
 import br.kaizen.ConectaLar.service.CameraService;
-
+import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -104,5 +104,44 @@ public Map<String, Object> desativar(
             "nome", camera.getNome(),
             "ativa", camera.isAtiva()
     );
+}
+@GetMapping("/prestador/comunidade/{comunidadeId}")
+public List<Map<String, Object>> listarParaPrestador(
+        @PathVariable Long comunidadeId,
+        Authentication authentication) {
+
+    return cameraService.listarCamerasDoPrestador(
+            authentication.getName(),
+            comunidadeId
+    ).stream()
+            .map(camera -> Map.<String, Object>of(
+                    "id", camera.getId(),
+                    "nome", camera.getNome(),
+                    "endereco", camera.getEndereco(),
+                    "localizacao",
+                    camera.getLocalizacao() == null
+                            ? ""
+                            : camera.getLocalizacao(),
+                    "ativa", camera.isAtiva()
+            ))
+            .toList();
+}
+
+@GetMapping("/prestador/comunidade/{comunidadeId}/ativas")
+public List<Map<String, Object>> listarAtivasParaPrestador(
+        @PathVariable Long comunidadeId,
+        Authentication authentication) {
+
+    return cameraService.listarCamerasAtivasDoPrestador(
+            authentication.getName(),
+            comunidadeId
+    ).stream()
+            .map(camera -> Map.<String, Object>of(
+                    "id", camera.getId(),
+                    "nome", camera.getNome(),
+                    "endereco", camera.getEndereco(),
+                    "ativa", camera.isAtiva()
+            ))
+            .toList();
 }
 }

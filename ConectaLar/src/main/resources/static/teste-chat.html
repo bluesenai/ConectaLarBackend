@@ -1,0 +1,103 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Teste WebSocket ConectaLar</title>
+</head>
+<body>
+    <h2>Teste do Chat ConectaLar</h2>
+
+    <label>Token JWT:</label><br>
+    <textarea id="token" rows="5" cols="70"></textarea>
+    <br><br>
+
+    <label>Comunidade ID:</label>
+    <input id="comunidadeId" type="number" value="3">
+    <br><br>
+
+    <button onclick="conectar()">Conectar</button>
+    <button onclick="desconectar()">Desconectar</button>
+
+    <h3>Enviar mensagem</h3>
+    <input id="mensagem" type="text" placeholder="Digite sua mensagem">
+    <button onclick="enviar()">Enviar</button>
+
+    <h3>Mensagens recebidas</h3>
+    <pre id="mensagens"></pre>
+
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.1.1/bundles/stomp.umd.min.js"></script>
+
+    <script>
+        let cliente = null;
+
+        function conectar() {
+            const token = document.getElementById("token").value.trim();
+            const comunidadeId = document.getElementById("comunidadeId").value;
+
+            cliente = new StompJs.Client({
+                brokerURL: "ws://localhost:8080/raiz_do_endpoint/ws-chat",
+                connectHeaders: {
+                    Authorization: "Bearer " + token
+                },
+                reconnectDelay: 0,
+
+                onConnect: function () {
+                    mostrar("Conectado ao WebSocket!");
+
+                    cliente.subscribe(
+                        "/topic/comunidade/" + comunidadeId + "/mensagens",
+                        function (mensagem) {
+                            mostrar(mensagem.body);
+                        }
+                    );
+
+                    mostrar("Inscrito no tópico da comunidade " + comunidadeId);
+                },
+
+                onStompError: function (frame) {
+                    mostrar("Erro STOMP: " + frame.headers.message);
+                },
+
+                onWebSocketError: function () {
+                    mostrar("Erro na conexão WebSocket.");
+                }
+            });
+
+            cliente.activate();
+        }
+
+        function enviar() {
+            const texto = document.getElementById("mensagem").value;
+            const comunidadeId = document.getElementById("comunidadeId").value;
+
+            if (!cliente || !cliente.connected) {
+                mostrar("Conecte-se primeiro.");
+                return;
+            }
+
+            cliente.publish({
+                destination: "/app/mensagem/enviar",
+                body: JSON.stringify({
+                    comunidadeId: Number(comunidadeId),
+                    texto: texto
+                })
+            });
+
+            mostrar("Mensagem enviada para o servidor.");
+        }
+
+        function desconectar() {
+            if (cliente) {
+                cliente.deactivate();
+                mostrar("Desconectado.");
+            }
+        }
+
+        function mostrar(texto) {
+            document.getElementById("mensagens").textContent +=
+                texto + "\n\n";
+        }
+    </script>
+</body>
+</html>

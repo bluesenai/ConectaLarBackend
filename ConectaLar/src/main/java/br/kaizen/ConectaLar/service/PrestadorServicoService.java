@@ -34,6 +34,32 @@ public class PrestadorServicoService {
         this.prestadorComunidadeRepository = prestadorComunidadeRepository;
         this.passwordEncoder = passwordEncoder;
     }
+    
+    public PrestadorServico autenticar(String email, String senha) {
+
+    if (email == null || senha == null) {
+        return null;
+    }
+
+    PrestadorServico prestador = prestadorRepository
+            .findByEmail(email)
+            .orElse(null);
+
+    if (prestador == null) {
+        return null;
+    }
+
+    boolean senhaCorreta = passwordEncoder.matches(
+            senha,
+            prestador.getSenha()
+    );
+
+    if (!senhaCorreta) {
+        return null;
+    }
+
+    return prestador;
+}
   
     @Transactional
     public PrestadorServico cadastrar(PrestadorCadastroRequest request) {

@@ -27,7 +27,7 @@ public class JwtService {
 
         if (bytes.length < 32) {
             throw new IllegalArgumentException(
-                "A chave JWT deve ter pelo menos 32 bytes."
+                    "A chave JWT deve ter pelo menos 32 bytes."
             );
         }
 
@@ -35,14 +35,50 @@ public class JwtService {
         this.validade = validade;
     }
 
+    // Token de administrador
     public String gerarToken(Long administradorId, String email) {
+        return gerarTokenComTipo(
+                administradorId,
+                email,
+                "ADMINISTRADOR",
+                "administradorId"
+        );
+    }
+
+    // Token de prestador
+    public String gerarTokenPrestador(Long prestadorId, String email) {
+        return gerarTokenComTipo(
+                prestadorId,
+                email,
+                "PRESTADOR",
+                "prestadorId"
+        );
+    }
+
+    // Token de morador
+    public String gerarTokenMorador(Long usuarioId, String email) {
+        return gerarTokenComTipo(
+                usuarioId,
+                email,
+                "MORADOR",
+                "usuarioId"
+        );
+    }
+
+    // Geração compartilhada dos tokens
+    private String gerarTokenComTipo(
+            Long id,
+            String email,
+            String tipo,
+            String claimId) {
+
         Date agora = new Date();
         Date expiracao = new Date(agora.getTime() + validade);
 
         return Jwts.builder()
                 .subject(email)
-                .claim("administradorId", administradorId)
-                .claim("tipo", "ADMINISTRADOR")
+                .claim(claimId, id)
+                .claim("tipo", tipo)
                 .issuedAt(agora)
                 .expiration(expiracao)
                 .signWith(chave)
@@ -56,19 +92,35 @@ public class JwtService {
                 .parseSignedClaims(token)
                 .getPayload();
     }
+
     public String obterTipo(String token) {
-    return obterClaims(token).get("tipo", String.class);
-}
+        return obterClaims(token).get("tipo", String.class);
+    }
 
     public boolean validarToken(String token) {
         try {
             Claims claims = obterClaims(token);
 
-            return "ADMINISTRADOR".equals(
-                    claims.get("tipo", String.class)
-                )
-                && claims.getSubject() != null
-                && claims.get("administradorId", Number.class) != null;
+            String tipo = claims.get("tipo", String.class);
+            String email = claims.getSubject();
+
+            if (email == null || email.isBlank()) {
+                return false;
+            }
+
+            if ("ADMINISTRADOR".equals(tipo)) {
+                return claims.get("administradorId", Number.class) != null;
+            }
+
+            if ("PRESTADOR".equals(tipo)) {
+                return claims.get("prestadorId", Number.class) != null;
+            }
+
+            if ("MORADOR".equals(tipo)) {
+                return claims.get("usuarioId", Number.class) != null;
+            }
+
+            return false;
 
         } catch (JwtException | IllegalArgumentException e) {
             return false;
@@ -82,6 +134,20 @@ public class JwtService {
     public Long obterAdministradorId(String token) {
         Number id = obterClaims(token)
                 .get("administradorId", Number.class);
+
+        return id.longValue();
+    }
+
+    public Long obterPrestadorId(String token) {
+        Number id = obterClaims(token)
+                .get("prestadorId", Number.class);
+
+        return id.longValue();
+    }
+
+    public Long obterUsuarioId(String token) {
+        Number id = obterClaims(token)
+                .get("usuarioId", Number.class);
 
         return id.longValue();
     }

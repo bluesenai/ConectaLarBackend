@@ -1,7 +1,6 @@
 
 package br.kaizen.ConectaLar.controller;
 
-import br.kaizen.ConectaLar.DTO.ConfirmarPagamentoRequest;
 import br.kaizen.ConectaLar.DTO.PagamentoMensalRequest;
 import br.kaizen.ConectaLar.DTO.PagamentoMensalResponse;
 import br.kaizen.ConectaLar.model.PagamentoMensal;
@@ -93,59 +92,6 @@ public class PagamentoMensalController {
                             .toList();
 
             return ResponseEntity.ok(pagamentos);
-
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(
-                    Map.of("erro", e.getMessage())
-            );
-        }
-    }
-
-    // Confirmar pagamento manualmente
-    @PatchMapping("/{pagamentoId}/confirmar")
-    public ResponseEntity<?> confirmarPagamento(
-            @PathVariable Long pagamentoId,
-            @RequestBody ConfirmarPagamentoRequest request) {
-
-        try {
-            if (request.getPrestadorId() == null) {
-                return ResponseEntity.badRequest().body(
-                        Map.of("erro",
-                                "O prestador é obrigatório")
-                );
-            }
-
-            PagamentoMensal pagamento =
-                    pagamentoService.confirmarPagamento(
-                            pagamentoId,
-                            request.getPrestadorId()
-                    );
-
-            return ResponseEntity.ok(
-                    converterParaResponse(pagamento)
-            );
-
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(
-                    Map.of("erro", e.getMessage())
-            );
-        }
-    }
-
-    // Cancelar pagamento pendente
-    @PatchMapping("/{pagamentoId}/cancelar")
-    public ResponseEntity<?> cancelarPagamento(
-            @PathVariable Long pagamentoId) {
-
-        try {
-            PagamentoMensal pagamento =
-                    pagamentoService.cancelarPagamento(
-                            pagamentoId
-                    );
-
-            return ResponseEntity.ok(
-                    converterParaResponse(pagamento)
-            );
 
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(

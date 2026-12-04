@@ -2,7 +2,12 @@
 package br.kaizen.ConectaLar.security;
 
 import br.kaizen.ConectaLar.model.Administrador;
+import br.kaizen.ConectaLar.model.PrestadorServico;
+import br.kaizen.ConectaLar.model.Usuario;
+
 import br.kaizen.ConectaLar.repository.AdministradorRepository;
+import br.kaizen.ConectaLar.repository.PrestadorServicoRepository;
+import br.kaizen.ConectaLar.repository.UsuarioRepository;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -24,12 +29,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final AdministradorRepository administradorRepository;
+    private final PrestadorServicoRepository prestadorRepository;
+    private final UsuarioRepository usuarioRepository;
 
     public JwtAuthenticationFilter(
             JwtService jwtService,
-            AdministradorRepository administradorRepository) {
+            AdministradorRepository administradorRepository,
+            PrestadorServicoRepository prestadorRepository,
+            UsuarioRepository usuarioRepository) {
+
         this.jwtService = jwtService;
         this.administradorRepository = administradorRepository;
+        this.prestadorRepository = prestadorRepository;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Override
@@ -51,46 +63,134 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 return;
             }
 
-            Long administradorId;
             String email;
+            String tipo;
 
             try {
-                administradorId = jwtService.obterAdministradorId(token);
                 email = jwtService.obterEmail(token);
+                tipo = jwtService.obterTipo(token);
             } catch (RuntimeException e) {
                 responderNaoAutorizado(response);
                 return;
             }
 
-            Optional<Administrador> resultado =
-                    administradorRepository.findById(administradorId);
+            if ("ADMINISTRADOR".equals(tipo)) {
 
-            if (resultado.isEmpty()) {
+                Long administradorId;
+
+                try {
+                    administradorId =
+                            jwtService.obterAdministradorId(token);
+                } catch (RuntimeException e) {
+                    responderNaoAutorizado(response);
+                    return;
+                }
+
+                Optional<Administrador> resultado =
+                        administradorRepository.findById(administradorId);
+
+                if (resultado.isEmpty()) {
+                    responderNaoAutorizado(response);
+                    return;
+                }
+
+                Administrador administrador = resultado.get();
+
+                if (!administrador.isAtivo()
+                        || !administrador.getEmail()
+                                .equalsIgnoreCase(email)) {
+                    responderNaoAutorizado(response);
+                    return;
+                }
+
+                autenticar(
+                        administrador.getEmail(),
+                        "ROLE_ADMINISTRADOR"
+                );
+
+            } else if ("PRESTADOR".equals(tipo)) {
+
+                Long prestadorId;
+
+                try {
+                    prestadorId =
+                            jwtService.obterPrestadorId(token);
+                } catch (RuntimeException e) {
+                    responderNaoAutorizado(response);
+                    return;
+                }
+
+                Optional<PrestadorServico> resultado =
+                        prestadorRepository.findById(prestadorId);
+
+                if (resultado.isEmpty()) {
+                    responderNaoAutorizado(response);
+                    return;
+                }
+
+                PrestadorServico prestador = resultado.get();
+
+                if (!prestador.getEmail().equalsIgnoreCase(email)) {
+                    responderNaoAutorizado(response);
+                    return;
+                }
+
+                autenticar(
+                        prestador.getEmail(),
+                        "ROLE_PRESTADOR"
+                );
+
+            } else if ("MORADOR".equals(tipo)) {
+
+                Long usuarioId;
+
+                try {
+                    usuarioId = jwtService.obterUsuarioId(token);
+                } catch (RuntimeException e) {
+                    responderNaoAutorizado(response);
+                    return;
+                }
+
+                Optional<Usuario> resultado =
+                        usuarioRepository.findById(usuarioId);
+
+                if (resultado.isEmpty()) {
+                    responderNaoAutorizado(response);
+                    return;
+                }
+
+                Usuario usuario = resultado.get();
+
+                if (!usuario.getEmail().equalsIgnoreCase(email)) {
+                    responderNaoAutorizado(response);
+                    return;
+                }
+
+                autenticar(
+                        usuario.getEmail(),
+                        "ROLE_MORADOR"
+                );
+
+            } else {
                 responderNaoAutorizado(response);
                 return;
             }
-
-            Administrador administrador = resultado.get();
-
-            if (!administrador.isAtivo()
-                    || !administrador.getEmail().equalsIgnoreCase(email)) {
-                responderNaoAutorizado(response);
-                return;
-            }
-
-            var autenticacao =
-                    new UsernamePasswordAuthenticationToken(
-                            administrador.getEmail(),
-                            null,
-                            List.of(new SimpleGrantedAuthority(
-                                    "ROLE_ADMINISTRADOR"))
-                    );
-
-            SecurityContextHolder.getContext()
-                    .setAuthentication(autenticacao);
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private void autenticar(String email, String autoridade) {
+
+        var autenticacao =
+                new UsernamePasswordAuthenticationToken(
+                        email,
+                        null,
+                        List.of(new SimpleGrantedAuthority(autoridade))
+                );
+
+        SecurityContextHolder.getContext()
+                .setAuthentication(autenticacao);
     }
 
     private void responderNaoAutorizado(
@@ -100,8 +200,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
+
         response.getWriter().write(
-                "{\"mensagem\":\"Token inválido, expirado ou administrador inativo.\"}"
+                "{\"mensagem\":\"Token inválido ou usuário não encontrado.\"}"
         );
     }
 }

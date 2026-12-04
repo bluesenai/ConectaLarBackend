@@ -36,6 +36,7 @@ public class PagamentoMensalService {
                 prestadorComunidadeRepository;
     }
 
+    // Criar mensalidade
     @Transactional
     public PagamentoMensal criarMensalidade(
             Long usuarioId,
@@ -52,7 +53,6 @@ public class PagamentoMensalService {
                     "Todos os dados da mensalidade são obrigatórios");
         }
 
-        // A competência deve ser o primeiro dia do mês.
         if (competencia.getDayOfMonth() != 1) {
             throw new RuntimeException(
                     "A competência deve ser o primeiro dia do mês");
@@ -75,7 +75,7 @@ public class PagamentoMensalService {
                                 new RuntimeException(
                                         "Vínculo do prestador com a comunidade não encontrado"));
 
-        // O usuário só pode pagar pela própria comunidade.
+        // Verifica se o prestador atende à comunidade do usuário
         if (usuario.getComunidade() == null
                 || vinculo.getComunidade() == null
                 || !Objects.equals(
@@ -86,7 +86,7 @@ public class PagamentoMensalService {
                     "O prestador não atende à comunidade deste usuário");
         }
 
-        // Verifica se já existe mensalidade para esse mês.
+        // Verifica se já existe mensalidade para o mês
         boolean jaExiste = pagamentoRepository
                 .existsByUsuario_IdAndPrestadorComunidade_IdAndCompetencia(
                         usuarioId,
@@ -99,6 +99,7 @@ public class PagamentoMensalService {
                     "Já existe uma mensalidade para este usuário e mês");
         }
 
+        // Verifica se o prestador cadastrou uma chave Pix
         if (vinculo.getChavePix() == null
                 || vinculo.getChavePix().isBlank()
                 || vinculo.getTipoChavePix() == null
@@ -129,6 +130,7 @@ public class PagamentoMensalService {
         return pagamentoRepository.save(pagamento);
     }
 
+    // Consultar pagamento pelo ID
     @Transactional(readOnly = true)
     public PagamentoMensal consultar(Long pagamentoId) {
 
@@ -139,116 +141,87 @@ public class PagamentoMensalService {
                                 "Pagamento não encontrado"));
     }
 
+    // Listar pagamentos de um usuário
     @Transactional(readOnly = true)
-    public java.util.List<PagamentoMensal> listarPorUsuario(
+    public List<PagamentoMensal> listarPorUsuario(
             Long usuarioId) {
 
-        if (!usuarioRepository.existsById(usuarioId)) {
+        if (usuarioId == null
+                || !usuarioRepository.existsById(usuarioId)) {
+
             throw new RuntimeException(
                     "Usuário não encontrado");
         }
 
         return pagamentoRepository
-                .findByUsuario_IdOrderByCompetenciaDesc(usuarioId);
-    }
-    
-@Transactional
-public PagamentoMensal confirmarPagamento(
-        Long pagamentoId,
-        Long prestadorId) {
-
-    if (prestadorId == null) {
-        throw new RuntimeException(
-                "O prestador é obrigatório");
+                .findByUsuario_IdOrderByCompetenciaDesc(
+                        usuarioId);
     }
 
-    PagamentoMensal pagamento = pagamentoRepository
-            .findById(pagamentoId)
-            .orElseThrow(() ->
-                    new RuntimeException(
-                            "Pagamento não encontrado"));
+    // Confirmar pagamento manualmente
+    @Transactional
+    public PagamentoMensal confirmarPagamento(
+            Long pagamentoId,
+            Long prestadorId) {
 
-    Long prestadorResponsavelId = pagamento
-            .getPrestadorComunidade()
-            .getPrestador()
-            .getId();
+        if (prestadorId == null) {
+            throw new RuntimeException(
+                    "O prestador é obrigatório");
+        }
 
-    if (!prestadorResponsavelId.equals(prestadorId)) {
-        throw new RuntimeException(
-                "Este pagamento não pertence ao prestador informado");
+        PagamentoMensal pagamento = pagamentoRepository
+                .findById(pagamentoId)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Pagamento não encontrado"));
+
+        Long prestadorResponsavelId = pagamento
+                .getPrestadorComunidade()
+                .getPrestador()
+                .getId();
+
+        if (!prestadorResponsavelId.equals(prestadorId)) {
+            throw new RuntimeException(
+                    "Este pagamento não pertence ao prestador informado");
+        }
+
+        if (pagamento.getStatus() == StatusPagamento.PAGO) {
+            return pagamento;
+        }
+
+        if (pagamento.getStatus() != StatusPagamento.PENDENTE) {
+            throw new RuntimeException(
+                    "Somente pagamentos pendentes podem ser confirmados");
+        }
+
+        pagamento.setStatus(StatusPagamento.PAGO);
+        pagamento.setDataPagamento(LocalDateTime.now());
+
+        return pagamentoRepository.save(pagamento);
     }
 
-    if (pagamento.getStatus() == StatusPagamento.PAGO) {
-        return pagamento;
+    // Listar pagamentos de um usuário por competência
+    @Transactional(readOnly = true)
+    public List<PagamentoMensal> listarPorUsuarioECompetencia(
+            Long usuarioId,
+            LocalDate competencia) {
+
+        if (usuarioId == null
+                || !usuarioRepository.existsById(usuarioId)) {
+
+            throw new RuntimeException(
+                    "Usuário não encontrado");
+        }
+
+        if (competencia == null) {
+            throw new RuntimeException(
+                    "A competência é obrigatória");
+        }
+
+        return pagamentoRepository
+                .findByUsuario_IdAndCompetencia(
+                        usuarioId,
+                        competencia.withDayOfMonth(1)
+                );
     }
-
-    if (pagamento.getStatus() != StatusPagamento.PENDENTE) {
-        throw new RuntimeException(
-                "Somente pagamentos pendentes podem ser confirmados");
-    }
-
-    pagamento.setStatus(StatusPagamento.PAGO);
-    pagamento.setDataPagamento(LocalDateTime.now());
-
-    return pagamentoRepository.save(pagamento);
-}
- public PagamentoMensal cancelarPagamento(Long pagamentoId) {
-
-    PagamentoMensal pagamento = pagamentoRepository
-            .findById(pagamentoId)
-            .orElseThrow(() ->
-                    new RuntimeException("Pagamento não encontrado"));
-
-    if (pagamento.getStatus() == StatusPagamento.PAGO) {
-        throw new RuntimeException(
-                "Não é possível cancelar um pagamento já realizado");
-    }
-
-    if (pagamento.getStatus() == StatusPagamento.CANCELADO) {
-        return pagamento;
-    }
-
-    pagamento.setStatus(StatusPagamento.CANCELADO);
-
-    return pagamentoRepository.save(pagamento);
- }
- public List<PagamentoMensal> listarPorUsuarioECompetencia(
-        Long usuarioId,
-        LocalDate competencia) {
-
-    if (usuarioId == null || competencia == null) {
-        throw new RuntimeException(
-                "O usuário e a competência são obrigatórios");
-    }
-
-    LocalDate competenciaNormalizada =
-            competencia.withDayOfMonth(1);
-
-    return pagamentoRepository
-            .findByUsuario_IdAndCompetencia(
-                    usuarioId,
-                    competenciaNormalizada);
-}
- public List<PagamentoMensal> listarPorUsuarioECompetencia(
-        Long usuarioId,
-        LocalDate competencia) {
-
-    if (usuarioId == null) {
-        throw new RuntimeException(
-                "O usuário é obrigatório"
-        );
-    }
-
-    if (competencia == null) {
-        throw new RuntimeException(
-                "A competência é obrigatória"
-        );
-    }
-
-    return pagamentoMensalRepository
-            .findByUsuario_IdAndCompetencia(
-                    usuarioId,
-                    competencia.withDayOfMonth(1)
-            );
-}
 }

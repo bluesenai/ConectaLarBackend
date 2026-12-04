@@ -46,10 +46,9 @@ public ResponseEntity<?> login(@RequestBody LoginRequest request) {
 
     if (resultado instanceof Usuario usuario) {
 
-        String token = jwtService.gerarToken(
-                usuario.getId(),
-                usuario.getEmail(),
-                "MORADOR"
+        String token = jwtService.gerarTokenMorador(
+        usuario.getId(),
+        usuario.getEmail()
         );
 
         Long comunidadeId = usuario.getComunidade() != null
@@ -68,11 +67,10 @@ public ResponseEntity<?> login(@RequestBody LoginRequest request) {
 
     if (resultado instanceof PrestadorServico prestador) {
 
-        String token = jwtService.gerarToken(
-                prestador.getId(),
-                prestador.getEmail(),
-                "PRESTADOR"
-        );
+        String token = jwtService.gerarTokenPrestador(
+        prestador.getId(),
+        prestador.getEmail()
+);
 
         return ResponseEntity.ok(Map.of(
                 "id", prestador.getId(),
